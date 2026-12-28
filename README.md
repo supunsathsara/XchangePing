@@ -21,7 +21,7 @@ Designed to run as a **GitHub Actions cron job** (twice daily by default) or loc
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 22+ (any supported LTS line; CI runs on the Active LTS, Node 26)
 - A Dialog eSMS account (Sri Lanka)
 - An exchange rate API endpoint
 
