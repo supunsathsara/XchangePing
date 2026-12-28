@@ -2,10 +2,15 @@
   "name": "xchangeping",
   "version": "1.1.0",
   "description": "Monitors USD/LKR exchange rates and sends SMS alerts",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node monitor.js",
-    "dev": "node --watch monitor.js"
+    "dev": "node --watch monitor.js",
+    "test": "node --test"
   },
   "keywords": [
     "exchange-rate",

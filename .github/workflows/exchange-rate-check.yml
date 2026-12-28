@@ -10,9 +10,13 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: read
+
 jobs:
   check-rate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout
@@ -34,12 +38,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run tests
+        run: npm test
+
       - name: Run rate monitor
         id: monitor
         run: npm start
         env:
           EXCHANGE_API: ${{ secrets.EXCHANGE_API }}
           LIMIT: ${{ github.event.inputs.limit || vars.EXCHANGE_RATE_LIMIT }}
+          COOLDOWN_HOURS: ${{ vars.COOLDOWN_HOURS }}
           SMS_RECIPIENT: ${{ secrets.SMS_RECIPIENT }}
           ESMS_USERNAME: ${{ secrets.ESMS_USERNAME }}
           ESMS_PASSWORD: ${{ secrets.ESMS_PASSWORD }}
