@@ -35,10 +35,11 @@ describe("parseLimit", () => {
 });
 
 describe("parseCooldownHours", () => {
-  it("defaults to 24 hours when unset or empty", () => {
+  it("defaults to 22 hours when unset or empty", () => {
+    assert.equal(DEFAULT_COOLDOWN_HOURS, 22);
     assert.equal(parseCooldownHours(undefined), DEFAULT_COOLDOWN_HOURS);
-    assert.equal(parseCooldownHours(""), 24);
-    assert.equal(parseCooldownHours("  "), 24);
+    assert.equal(parseCooldownHours(""), 22);
+    assert.equal(parseCooldownHours("  "), 22);
   });
 
   it("parses zero and positive values", () => {
@@ -190,6 +191,56 @@ describe("evaluateRate", () => {
       cooldownHours: 0,
     });
     assert.equal(result.notify, true);
+  });
+
+  it("keeps a daily cadence with realistic GitHub Actions cron jitter", () => {
+    // Cron runs at 04:17 and 14:17 UTC. Alert run starts 1h50m late (06:07 UTC).
+    const first = evaluateRate({
+      rate: 305,
+      limit: 300,
+      state: EMPTY_STATE,
+      now: Date.parse("2026-07-11T06:07:00.000Z"),
+    });
+    assert.equal(first.notify, true);
+
+    // Same-day 14:17 run is only ~8h later — suppressed.
+    const sameDay = evaluateRate({
+      rate: 305,
+      limit: 300,
+      state: first.nextState,
+      now: Date.parse("2026-07-11T14:17:00.000Z"),
+    });
+    assert.equal(sameDay.notify, false);
+    assert.equal(sameDay.reason, "cooldown");
+
+    // Next-day 04:17 run starts on time: 22h10m after the delayed alert — still sends.
+    const nextDay = evaluateRate({
+      rate: 305,
+      limit: 300,
+      state: first.nextState,
+      now: Date.parse("2026-07-12T04:17:00.000Z"),
+    });
+    assert.equal(nextDay.notify, true);
+  });
+
+  it("does not double-alert across the 14h overnight gap when the next run is slightly delayed", () => {
+    const first = evaluateRate({
+      rate: 305,
+      limit: 300,
+      state: EMPTY_STATE,
+      now: Date.parse("2026-07-11T14:17:00.000Z"),
+    });
+    assert.equal(first.notify, true);
+
+    // Next-day 04:17 run arrives an hour late: 15h after the previous alert.
+    const nextDay = evaluateRate({
+      rate: 305,
+      limit: 300,
+      state: first.nextState,
+      now: Date.parse("2026-07-12T05:17:00.000Z"),
+    });
+    assert.equal(nextDay.notify, false);
+    assert.equal(nextDay.reason, "cooldown");
   });
 
   it("supports custom cooldowns", () => {

@@ -2,7 +2,10 @@ name: Exchange Rate Monitor
 
 on:
   schedule:
-    - cron: "0 4,14 * * *" # Daily at 4:00 and 14:00 UTC
+    # 04:17 and 14:17 UTC (09:47 and 19:47 Sri Lanka time). Off the top of the
+    # hour on purpose: GitHub Actions delays scheduled runs most at the start
+    # of every hour.
+    - cron: "17 4,14 * * *"
   workflow_dispatch:
     inputs:
       limit:
@@ -12,6 +15,12 @@ on:
 
 permissions:
   contents: read
+
+# Serialize runs so a scheduled run and a manual dispatch can never overlap:
+# two concurrent runs would both read the same old cache and could both send an SMS.
+concurrency:
+  group: exchange-rate-monitor
+  cancel-in-progress: false
 
 jobs:
   check-rate:

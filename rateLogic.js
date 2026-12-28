@@ -2,7 +2,12 @@
  * Pure rate-evaluation logic, kept free of I/O so it can be unit tested.
  */
 
-export const DEFAULT_COOLDOWN_HOURS = 24;
+// 22h (not 24h) on purpose: with twice-daily cron runs ~10h/14h apart, a 24h
+// window sits exactly on the next-day run boundary, so normal GitHub Actions
+// scheduling jitter (runs starting a few minutes late) skips the daily reminder
+// and stretches the gap to ~34h. 22h absorbs up to 2h of jitter while staying
+// above the 14h overnight gap, so the two runs in one day never both alert.
+export const DEFAULT_COOLDOWN_HOURS = 22;
 
 export const EMPTY_STATE = Object.freeze({
   lastNotifiedRate: null,
